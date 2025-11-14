@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Generador QR Personalizado</title>
+  <style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f5f6fa;
+        display: flex;
+        justify-content: center;
+        padding-top: 40px;
+    }
+    .container {
+        background: white;
+        padding: 30px 40px;
+        border-radius: 14px;
+        box-shadow: 0px 4px 20px rgba(0,0,0,0.1);
+        text-align: center;
+        width: 420px;
+    }
+    h2 {
+        margin-bottom: 20px;
+        font-size: 24px;
+    }
+    input[type="text"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-bottom: 15px;
+    }
+    label {
+        margin-top: 15px;
+        display: block;
+        font-size: 14px;
+        color: #333;
+    }
+    /* Botones */
+    .btn {
+        padding: 12px 24px;
+        background: #202c59;
+        color: white;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        margin-top: 18px;
+        transition: 0.25s;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.15);
+    }
+    .btn:hover {
+        background: #4983cf;
+        transform: scale(1.03);
+    }
+    #qr-container {
+        position: relative;
+        margin-top: 25px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: center;
+    }
+    /* Ícono centrado */
+    #icon-wrapper {
+        position: absolute;
+        width: 80px;
+        height: 80px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        border-radius: 14px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        box-sizing: border-box;
+        box-shadow: 0px 3px 8px rgba(0,0,0,0.18);
+    }
+    #icon {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    /* Estilo para el botón de seleccionar archivo */
+    .file-input-wrapper {
+        margin-top: 10px;
+        display: inline-block;
+    }
+    .file-input-label {
+        background: #202c59;
+        padding: 10px 18px;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.25s;
+        display: inline-block;
+    }
+    .file-input-label:hover {
+        background: #4983cf;
+        transform: scale(1.03);
+    }
+    #icon-input {
+        display: none;
+    }
+    #file-name {
+        margin-left: 10px;
+        font-size: 14px;
+        color: #333;
+    }
+    /* Asegurar QR sin padding */
+    #qrcode > img,
+    #qrcode > canvas {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+      <h2>Generador de QR Personalizado</h2>
+
+      <input type="text" id="url" placeholder="Ingresa la URL">
+      <label>Selecciona un ícono (opcional):</label>
+      <div class="file-input-wrapper">
+          <label class="file-input-label" for="icon-input">Seleccionar archivo</label>
+          <input type="file" id="icon-input" accept="image/*">
+          <span id="file-name">Ningún archivo seleccionado</span>
+      </div>
+      <button class="btn" onclick="generarQR()">Generar QR</button>
+      <div id="qr-container">
+          <div id="qrcode"></div>
+
+          <div id="icon-wrapper">
+              <img id="icon" src="">
+          </div>
+      </div>
+      <button class="btn" onclick="descargar()" id="btn-descargar" style="display:none;">
+          Descargar imagen
+      </button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+  <script>
+    let qr;
+    let defaultIcon = "assets/Global-Icon.png";
+
+    /* Mostrar nombre del archivo */
+    document.getElementById("icon-input").addEventListener("change", function () {
+      document.getElementById("file-name").textContent =
+      this.files.length > 0 ? this.files[0].name : "Ningún archivo seleccionado";
+    });
+
+    /* GENERAR QR */
+    function generarQR() {
+      const url = document.getElementById("url").value;
+      const wrapper = document.getElementById("icon-wrapper");
+      const icon = document.getElementById("icon");
+      const fileInput = document.getElementById("icon-input");
+
+      if (!url) {
+        alert("Ingresa una URL.");
+        return;
+      }
+
+      document.getElementById("qrcode").innerHTML = "";
+      wrapper.style.display = "none";
+
+      qr = new QRCode(document.getElementById("qrcode"), {
+        text: url,
+        width: 300,
+        height: 300,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      setTimeout(() => {
+        if (fileInput.files && fileInput.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+          icon.src = e.target.result;
+          wrapper.style.display = "flex";
+          };
+          
+          reader.readAsDataURL(fileInput.files[0]);
+        } else {
+            icon.src = defaultIcon;
+            wrapper.style.display = "flex";
+        }
+      }, 150);
+
+      document.getElementById("btn-descargar").style.display = "inline-block";
+    }
+
+    /* DESCARGAR QR */
+    function descargar() {
+      const canvas = document.createElement("canvas");
+      const size = 300;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const qrCanvas = document.querySelector("#qrcode canvas");
+      ctx.drawImage(qrCanvas, 0, 0, size, size);
+
+      const boxSize = 80;
+      const boxX = size/2 - boxSize/2;
+      const boxY = size/2 - boxSize/2;
+
+      ctx.fillStyle = "white";
+      ctx.roundRect(boxX, boxY, boxSize, boxSize, 14);
+      ctx.fill();
+
+      const icon = document.getElementById("icon");
+      ctx.drawImage(icon, boxX+8, boxY+8, boxSize-16, boxSize-16);
+
+      const link = document.createElement("a");
+      link.download = "qr.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    /* POLYFILL roundRect */
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      this.beginPath();
+      this.moveTo(x+r, y);
+      this.lineTo(x+w-r, y);
+      this.quadraticCurveTo(x+w, y, x+w, y+r);
+      this.lineTo(x+w, y+h-r);
+      this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+      this.lineTo(x+r, y+h);
+      this.quadraticCurveTo(x, y+h, x, y+h-r);
+      this.lineTo(x, y+r);
+      this.quadraticCurveTo(x, y, x+r, y);
+      this.closePath();
+      return this;
+      };
+    }
+  </script>
+</body>
+</html>
